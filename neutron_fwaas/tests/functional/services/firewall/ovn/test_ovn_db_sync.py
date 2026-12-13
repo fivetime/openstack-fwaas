@@ -307,6 +307,23 @@ class TestOvnNbSyncRepair(BaseTestOvnNbSync):
         self._test_ovn_nb_sync_port_group_modified(
             restart_ovsdb_processes=True)
 
+    def test_ovn_db_sync_firewall_group_created_during_sync(self):
+        nb_synchronizer = ovn_db_sync.OvnNbDbSync(
+            self.plugin, self.mech_driver, self.mode)
+        self.addCleanup(nb_synchronizer.stop)
+        read_ovn = nb_synchronizer._get_fw_port_groups_from_ovn_db
+
+        def _create_group_and_read_ovn():
+            self._create_resources()
+            return read_ovn()
+
+        with mock.patch.object(
+                nb_synchronizer, '_get_fw_port_groups_from_ovn_db',
+                side_effect=_create_group_and_read_ovn):
+            nb_synchronizer.do_sync()
+        self.assertEqual(1, len(self.expected_ovn_port_groups))
+        self._validate_resources()
+
 
 class TestOvnNbSyncLog(BaseTestOvnNbSync):
 

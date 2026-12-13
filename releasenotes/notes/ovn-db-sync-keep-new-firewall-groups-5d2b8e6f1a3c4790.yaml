@@ -1,0 +1,6 @@
+---
+fixes:
+  - |
+    ``neutron-ovn-db-sync-util`` in ``repair`` mode no longer removes the OVN
+    Port Group, and so the rules, of a firewall group that the Neutron server
+    creates while the tool compares both databases.

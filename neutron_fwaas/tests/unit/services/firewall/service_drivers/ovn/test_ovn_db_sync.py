@@ -146,6 +146,25 @@ class TestOvnNbDbSync(test_fwaas_plugin_v2.FirewallPluginV2TestCase):
         self.assertIn('fwg-id-3', groups_to_remove)
         self.assertEqual(ovn_pgs['fwg-id-3'], groups_to_remove['fwg-id-3'])
 
+    def test__get_firewall_groups_created_during_sync(self):
+        """Test that a group created after the first read is not removed."""
+        old_fwg = {'id': 'fwg-id-1', 'name': 'fwg-1', 'ports': []}
+        new_fwg = {'id': 'fwg-id-2', 'name': 'fwg-2', 'ports': []}
+        ovn_pgs = {
+            fwg_id: {'id': fwg_id, 'name': f'pg-{fwg_id}', 'acls': []}
+            for fwg_id in ('fwg-id-1', 'fwg-id-2', 'fwg-id-3')}
+        self.fwaas_ovn_driver.get_firewall_groups.side_effect = [
+            [old_fwg], [old_fwg, new_fwg]]
+
+        with mock.patch.object(
+                self.sync, '_get_fw_port_groups_from_ovn_db',
+                return_value=ovn_pgs):
+            groups_to_sync, groups_to_remove = self.sync._get_firewall_groups(
+                self.ctx)
+
+        self.assertEqual({'fwg-id-1': old_fwg}, groups_to_sync)
+        self.assertEqual({'fwg-id-3': ovn_pgs['fwg-id-3']}, groups_to_remove)
+
     def test__sync_acls_for_firewall_group(self):
         fw_group = {
             'id': 'fwg-id-1',
